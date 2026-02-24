@@ -1,0 +1,793 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Apy",
+  "description": "The main APY structure, which can represent the different versions of the APY format.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "apy": {
+          "type": "string",
+          "const": "1.0.0"
+        }
+      },
+      "$ref": "#/$defs/ApyV1",
+      "required": [
+        "apy"
+      ]
+    }
+  ],
+  "$defs": {
+    "Module": {
+      "description": "A module, which contains all the information about a Python module.",
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "raises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Exception"
+          },
+          "default": []
+        },
+        "partial": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        },
+        "attributes": {
+          "$ref": "#/$defs/ModuleAttributes",
+          "default": {}
+        },
+        "typing_attributes": {
+          "$ref": "#/$defs/ModuleAttributes",
+          "default": {}
+        }
+      },
+      "additionalProperties": true
+    },
+    "Exception": {
+      "description": "An exception that can be raised.",
+      "type": "object",
+      "properties": {
+        "exception_type": {
+          "$ref": "#/$defs/Type"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "exception_type"
+      ],
+      "additionalProperties": true
+    },
+    "Type": {
+      "description": "A type which is a reference to a qualified name with optional type arguments.\n\n# References:\n- [PEP 484 - Type Hints](https://peps.python.org/pep-0484/)\n- [PEP 585 - Type Hinting Generics In Standard Collections](https://peps.python.org/pep-0585/)\n- [Glossary - Type hint](https://docs.python.org/3/glossary.html#term-type-hint)\n- [Glossary - Type](https://docs.python.org/3/glossary.html#term-type)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/QualifiedName"
+        },
+        "history_index": {
+          "description": "Reference to the index of the attribute in the history.\nUsed when type are overridden in the same namespace.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 0
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypeArgument"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": true
+    },
+    "QualifiedName": {
+      "description": "A qualified name, which is a dot-separated sequence of identifiers used to identify a module,\nclass, function, or other object in Python.\n\n# References:\n- [PEP 3155 – Qualified name for classes and functions](https://peps.python.org/pep-3155/)\n- [Glossary - Qualified name](https://docs.python.org/3/glossary.html#term-qualified-name)",
+      "type": "string"
+    },
+    "TypeArgument": {
+      "description": "A type argument, which can be a type or a value (e.g. a literal).\n\n# References:\n- [PEP 484 - Type Hints](https://peps.python.org/pep-0484/)\n- [PEP 593 – Flexible function and variable annotations](https://peps.python.org/pep-0593/)\n- [Typing module - Annotated](https://typing.python.org/en/latest/spec/qualifiers.html#annotated)",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Type"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "#/$defs/PythonValue"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        }
+      ]
+    },
+    "PythonValue": {
+      "description": "A Python value, which can be a primitive value (e.g. an integer, float, complex number, or string),\na collection (e.g. a list or a dictionary), a constant value (e.g. `None` or `...`) or\nan unknown value that cannot be represented.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "int": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "int"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "float": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "float"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "complex": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complex"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "str": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "str"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tuple": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PythonValue"
+              }
+            }
+          },
+          "required": [
+            "tuple"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "list": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PythonValue"
+              }
+            }
+          },
+          "required": [
+            "list"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "dict": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/PythonValue"
+              }
+            }
+          },
+          "required": [
+            "dict"
+          ]
+        },
+        {
+          "$ref": "#/$defs/OtherPythonValue"
+        }
+      ]
+    },
+    "OtherPythonValue": {
+      "description": "Other Python values which are constants or that cannot be represented.",
+      "type": "string",
+      "enum": [
+        "None",
+        "...",
+        "?"
+      ]
+    },
+    "Visibility": {
+      "description": "The visibility of a module, class, function, or other item in Python.\n\nIt can be public or non-public (internal or subclass).\n\n# References:\n- [PEP 8 - Style Guide for Python Code](https://peps.python.org/pep-0008/#public-and-internal-interfaces)",
+      "oneOf": [
+        {
+          "description": "Accessible from anywhere.",
+          "type": "string",
+          "const": "PUBLIC"
+        },
+        {
+          "description": "Accessible within the class, its subclasses and the same module/package.\n\nOnly applicable to class attributes.",
+          "type": "string",
+          "const": "SUBCLASS"
+        },
+        {
+          "description": "Accessible only within the same module/package.",
+          "type": "string",
+          "const": "INTERNAL"
+        }
+      ]
+    },
+    "ModuleAttributes": {
+      "description": "The attributes of a module, which can be functions, variables, classes, type aliases, generics,\nor references to imported modules or attributes.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/OneOrManyAttribute"
+      }
+    },
+    "OneOrManyAttribute": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Attribute"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Attribute"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "Attribute": {
+      "description": "An attribute of a module, class, or instance, which can be a function, variable, class,\ntype alias, generic, or reference to an imported module or attribute.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "FUNCTION"
+            }
+          },
+          "$ref": "#/$defs/Function",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "VARIABLE"
+            }
+          },
+          "$ref": "#/$defs/Variable",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "CLASS"
+            }
+          },
+          "$ref": "#/$defs/Class",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "TYPE_ALIAS"
+            }
+          },
+          "$ref": "#/$defs/TypeAlias",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "GENERIC"
+            }
+          },
+          "$ref": "#/$defs/Generic",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "IMPORTED_MODULE"
+            }
+          },
+          "$ref": "#/$defs/ImportedModule",
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "IMPORTED_ATTRIBUTE"
+            }
+          },
+          "$ref": "#/$defs/ImportedAttribute",
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "OneOrManySignature": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Signature"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signature"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "Signature": {
+      "description": "A function or method signature.",
+      "type": "object",
+      "properties": {
+        "return_type": {
+          "$ref": "#/$defs/Type"
+        },
+        "summary": {
+          "type": "string",
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "generics": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Generic"
+          },
+          "default": {}
+        },
+        "parameters": {
+          "$ref": "#/$defs/Parameters",
+          "default": []
+        },
+        "raises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Exception"
+          },
+          "default": []
+        },
+        "partial": {
+          "type": "boolean",
+          "default": false
+        },
+        "pure": {
+          "type": "boolean",
+          "default": false
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        }
+      },
+      "required": [
+        "return_type"
+      ],
+      "additionalProperties": true
+    },
+    "Generic": {
+      "description": "A generic type variable, which can be used to define generic types and functions.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/GenericKind"
+        },
+        "bound": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Type"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Type"
+          },
+          "default": []
+        },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Type"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "covariant": {
+          "type": "boolean",
+          "default": false
+        },
+        "contravariant": {
+          "type": "boolean",
+          "default": false
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": true
+    },
+    "GenericKind": {
+      "description": "The kind of generic type variable.\n\n# References:\n- [PEP 484 - Type Hints](https://peps.python.org/pep-0484/)\n- [PEP 612 – Parameter Specification Variables](https://peps.python.org/pep-0612/)\n- [PEP 646 – Variadic Generics](https://peps.python.org/pep-0646/)\n- [Typing module - TypeVar](https://typing.python.org/en/latest/spec/generics.html#introduction)\n- [Typing module - ParamSpec](https://typing.python.org/en/latest/spec/generics.html#paramspec)\n- [Typing module - TypeVarTuple](https://typing.python.org/en/latest/spec/generics.html#typevartuple)",
+      "type": "string",
+      "enum": [
+        "TYPE_VAR",
+        "PARAM_SPEC",
+        "TYPE_VAR_TUPLE"
+      ]
+    },
+    "Parameters": {
+      "description": "A list of function parameters that follows the rules for valid function parameters in Python.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Parameter"
+      }
+    },
+    "Parameter": {
+      "description": "A function parameter.\n\n# References:\n- [PEP 484 - Type Hints](https://peps.python.org/pep-0484/)\n- [PEP 362 – Function Signature Object](https://peps.python.org/pep-0362/)",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "Identifier": {
+      "description": "A Python identifier, which is a name used to identify a variable, function, class, module,\nor other object in Python.\n\n# References:\n- [PEP 3131 – Supporting Non-ASCII Identifiers](https://peps.python.org/pep-3131/)\n- [Lexical analysis - Names (identifiers and keywords)](https://docs.python.org/3/reference/lexical_analysis.html#names-identifiers-and-keywords)",
+      "type": "string"
+    },
+    "ParameterKind": {
+      "description": "The kind of function parameter.\n\n# References:\n- [PEP 484 - Type Hints](https://peps.python.org/pep-0484/)\n- [PEP 570 - Python Positional-Only Parameters](https://peps.python.org/pep-0570/)\n- [PEP 3102 - Keyword-Only Arguments](https://peps.python.org/pep-3102/)\n- [Glossary - Parameter](https://docs.python.org/3/glossary.html#term-parameter)\n- [Inspect module - Parameter kind](https://docs.python.org/3/library/inspect.html#inspect.Parameter.kind)",
+      "type": "string",
+      "enum": [
+        "POSITIONAL_ONLY",
+        "POSITIONAL_OR_KEYWORD",
+        "VAR_POSITIONAL",
+        "KEYWORD_ONLY",
+        "VAR_KEYWORD"
+      ]
+    },
+    "Function": {
+      "description": "A function or method, which can have multiple signatures due to function overloading.",
+      "type": "object",
+      "properties": {
+        "signature": {
+          "$ref": "#/$defs/OneOrManySignature"
+        },
+        "async": {
+          "type": "boolean",
+          "default": false
+        },
+        "override": {
+          "type": "boolean",
+          "default": false
+        },
+        "abstract": {
+          "type": "boolean",
+          "default": false
+        },
+        "final": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "signature"
+      ],
+      "additionalProperties": true
+    },
+    "Variable": {
+      "description": "A variable, which can be a module-level variable, a class attribute, or an instance attribute.\n\n# References:\n- [PEP 526 – Syntax for Variable Annotations](https://peps.python.org/pep-0526/)\n- [Typing module - Annotated assignment statements](https://docs.python.org/3/reference/simple_stmts.html#annotated-assignment-statements)\n- [Typing module - ClassVar](https://typing.python.org/en/latest/spec/class-compat.html#classvar)",
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/Type"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "initialised": {
+          "type": "boolean",
+          "default": true
+        },
+        "readonly": {
+          "type": "boolean",
+          "default": false
+        },
+        "final": {
+          "type": "boolean",
+          "default": false
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "Class": {
+      "description": "A class, which can have multiple base classes, attributes, and methods.",
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "generics": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Generic"
+          },
+          "default": {}
+        },
+        "bases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Type"
+          },
+          "default": []
+        },
+        "keyword_arguments": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/PythonValue"
+          },
+          "default": {}
+        },
+        "raises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Exception"
+          },
+          "default": []
+        },
+        "partial": {
+          "type": "boolean",
+          "default": false
+        },
+        "abstract": {
+          "type": "boolean",
+          "default": false
+        },
+        "final": {
+          "type": "boolean",
+          "default": false
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrManyAttribute"
+          },
+          "default": {}
+        },
+        "typing_attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrManyAttribute"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": true
+    },
+    "TypeAlias": {
+      "description": "A type alias, which is a name that refers to a type.\n\n# References:\n- [PEP 484 - Type Hints](https://peps.python.org/pep-0484/#type-aliases)\n- [PEP 613 – Explicit Type Aliases](https://peps.python.org/pep-0613/)\n- [PEP 695 – Type Parameter Syntax](https://peps.python.org/pep-0695/)\n- [Typing module - Type aliases](https://typing.python.org/en/latest/spec/aliases.html#type-aliases)",
+      "type": "object",
+      "properties": {
+        "alias": {
+          "$ref": "#/$defs/Type"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "generics": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Generic"
+          },
+          "default": {}
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        }
+      },
+      "required": [
+        "alias"
+      ],
+      "additionalProperties": true
+    },
+    "ImportedModule": {
+      "description": "An imported module, which is a reference to a module that is imported in the current namespace.",
+      "type": "object",
+      "properties": {
+        "module": {
+          "$ref": "#/$defs/QualifiedName"
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        }
+      },
+      "required": [
+        "module"
+      ],
+      "additionalProperties": true
+    },
+    "ImportedAttribute": {
+      "description": "An imported attribute, which is a reference to an attribute of a module that is imported in the\ncurrent namespace.",
+      "type": "object",
+      "properties": {
+        "attribute": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "module": {
+          "$ref": "#/$defs/QualifiedName"
+        },
+        "deprecated": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "PUBLIC"
+        }
+      },
+      "required": [
+        "attribute",
+        "module"
+      ],
+      "additionalProperties": true
+    },
+    "ApyV1": {
+      "description": "The APY v1 structure, which contains all the modules.",
+      "type": "object",
+      "properties": {
+        "modules": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Module"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
